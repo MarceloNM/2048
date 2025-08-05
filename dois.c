@@ -4,6 +4,18 @@
 // linux #include <termios.h>
 // linux #include <unistd.h>
 #include <time.h>
+#include <locale.h>
+#include <math.h>
+
+#define COLUNADUPLA 186 // '║'   // 186
+#define LINHADUPLA 205 // '═'    // 205
+#define CRUZSIMPLES 197 // '┼'    // 197
+#define COLUNASIMPLES 179 // '│'  // 179
+#define LINHASIMPLES 196 // '─'   // 196
+#define CANTOINFDIRD 188 // '╝'   // 188
+#define CANTOSUPDIRD 187 // '╗'  // 187   
+#define CANTOSUPESQD 201 // '╔'   // 201 
+#define CANTOINFESQD 200 // '╚'   // 200
 
 #define TABULEIRO 16
 #define LINHA 4
@@ -19,14 +31,39 @@ typedef struct estado{
 // int jogo[TABULEIRO];  // array global com estado do jogo
 int jogo[LINHA][LINHA];   // matriz global com estado do jogo
 int vazio[TABULEIRO];
+int cores[] = {100,37,36,35,34,33,32,31,106,105,104,103,102,101,46,45,41};
 
 Estado este;
+
+
+void linhad(void) {
+    for (int i = 1; i < 24; i++) {
+      printf("%c",LINHADUPLA); 
+    }
+}
+void linhas(void) {
+    for (int i = 1; i < 24; i++) {
+      printf("%c",LINHASIMPLES); 
+    }
+}
+void linhasv(void) {
+    for (int i = 1; i < 4; i++) {
+      printf("     %c", COLUNASIMPLES); 
+    }
+}
+void linhav(void) {
+    for (int i = 1; i < 24; i++) {
+      if (i %6) printf("%c", LINHASIMPLES);
+      else printf("%c", CRUZSIMPLES); 
+    }
+}
+
 
 void quadro(void) {
     // system("clear");
     // linux printf("\e[H\e[2J");
-    printf("\033[H\033[2J");
-    printf("-------------------------");
+    printf("\033[H\033[2J");       // limpa o ecrã
+/*    printf("-------------------------");
     printf("\n|     |     |     |     |");
     printf("\n-------------------------");
     printf("\n|     |     |     |     |");
@@ -34,7 +71,25 @@ void quadro(void) {
     printf("\n|     |     |     |     |");
     printf("\n-------------------------");
     printf("\n|     |     |     |     |");
-    printf("\n-------------------------\n");
+    printf("\n-------------------------\n"); */
+
+    printf("%c", CANTOSUPESQD);
+    linhad();
+    printf("%c", CANTOSUPDIRD);
+    for (int i = 2; i < 5; i++) {
+      printf("\n%c", COLUNADUPLA);
+      linhasv();
+      printf("     %c", COLUNADUPLA);
+      printf("\n%c", COLUNADUPLA);
+      linhav();
+      printf("%c", COLUNADUPLA);
+    }
+    printf("\n%c", COLUNADUPLA);
+    linhasv();
+    printf("     %c", COLUNADUPLA);
+    printf("\n%c", CANTOINFESQD);
+    linhad();
+    printf("%c", CANTOINFDIRD);
 } 
 
 void copiaStr(char* dest, char* orig) {
@@ -51,7 +106,7 @@ void lerEstado(void) {
   este.maxpontos = 0;
   copiaStr(este.mancha, "0000000000000000"); // mudar para binário
   // printf("Nome: %s %s", este.nome, este.mancha);   // teste
-  printf("\033[10;2HNome: %s", este.nome);   // teste
+  printf("\033[11;2HNome: %s", este.nome);   // teste
 }
 
 int comparaMancha(char* m0, char* m1) {
@@ -112,8 +167,14 @@ void coloca(int linha, int coluna) {
   // printf("\033[%d;%dH%5d",l,c,jogo[pos]);
   int l = 2 + 2*linha;
   int c = 2 + 6*coluna;
-  if (jogo[linha][coluna] == 0) printf("\033[%d;%dH%s",l,c,"     ");
-  else printf("\033[%d;%dH%5d",l,c,jogo[linha][coluna]);
+  int cor;
+  if (jogo[linha][coluna] == 0) printf("\033[%d;%dH%s", l, c, "     ");
+  else {
+    cor = log2(jogo[linha][coluna]);
+    printf("\033[%dm", cores[cor]);
+    printf("\033[%d;%dH%5d", l, c, jogo[linha][coluna]);
+    printf("\033[0m");
+  }
 }
 
 void preencheQuadro(void) {
@@ -270,7 +331,7 @@ void mostra(void){  // teste
 
 
 int main(void){
-
+    // setlocale(LC_ALL, "");
     // linux struct termios oldt, newt;   // para iludir o terminal
     srand(time(NULL));
 
@@ -281,7 +342,7 @@ int main(void){
     int l = 4;
     int c = 4;
     char manchaAntes[TABULEIRO+2]; 
-    // printf("\e[?25l");    // desativa o cursor - para manter
+    printf("\033[?25l");    // desativa o cursor - para manter
     lerEstado();  // carrega dados iniciais do jogo 
     do {
         // Salva as configurações atuais do terminal
@@ -352,6 +413,6 @@ int main(void){
           copiaStr(manchaAntes, este.mancha);
         }
     } while (continuar);
-    //printf("\e[?25h");  // ativa o cursor - para manter
+    printf("\033[?25h");  // ativa o cursor - para manter
     return 0;
 }
